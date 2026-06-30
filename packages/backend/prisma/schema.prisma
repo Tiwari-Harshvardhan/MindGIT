@@ -1,0 +1,146 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  name          String
+  apiKey        String?   @unique
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  
+  projects      Project[]
+  conversations Conversation[]
+  events        Event[]
+  decisions     Decision[]
+  snapshots     Snapshot[]
+  intentions    Intention[]
+}
+
+model Project {
+  id            String    @id @default(cuid())
+  name          String
+  userId        String
+  user          User      @relation(fields: [userId], references: [id])
+  description   String?
+  status        Status    @default(ACTIVE)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  
+  conversations Conversation[]
+  events        Event[]
+  decisions     Decision[]
+  snapshots     Snapshot[]
+  intentions    Intention[]
+}
+
+enum Status {
+  ACTIVE
+  PAUSED
+  COMPLETED
+  ARCHIVED
+}
+
+model Conversation {
+  id            String    @id @default(cuid())
+  projectId     String
+  project       Project   @relation(fields: [projectId], references: [id])
+  userId        String
+  user          User      @relation(fields: [userId], references: [id])
+  platform      String
+  threadTitle   String
+  messages      Json      // Raw messages
+  metadata      Json?     // Platform metadata
+  processed     Boolean   @default(false)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  
+  events        Event[]
+}
+
+model Event {
+  id            String    @id @default(cuid())
+  projectId     String
+  project       Project   @relation(fields: [projectId], references: [id])
+  userId        String
+  user          User      @relation(fields: [userId], references: [id])
+  conversationId String?
+  conversation  Conversation? @relation(fields: [conversationId], references: [id])
+  
+  type          EventType
+  content       String
+  confidence    Float?    @default(0.0)
+  metadata      Json?
+  
+  createdAt     DateTime  @default(now())
+}
+
+enum EventType {
+  DECISION
+  TASK
+  BLOCKER
+  INSIGHT
+  QUESTION
+  GOAL
+  GENERAL
+}
+
+model Decision {
+  id            String    @id @default(cuid())
+  projectId     String
+  project       Project   @relation(fields: [projectId], references: [id])
+  userId        String
+  user          User      @relation(fields: [userId], references: [id])
+  
+  decision      String
+  reason        String
+  alternatives  String[]
+  confidence    Float     @default(0.0)
+  context       String?
+  relatedTo     String[]
+  
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+model Snapshot {
+  id            String    @id @default(cuid())
+  projectId     String
+  project       Project   @relation(fields: [projectId], references: [id])
+  userId        String
+  user          User      @relation(fields: [userId], references: [id])
+  
+  date          DateTime  @default(now())
+  summary20     String    // 20 second summary
+  summary2m     String    // 2 minute summary
+  summary10m    String?   // 10 minute summary (optional for MVP)
+  progress      Json
+  decisions     Json
+  blockers      Json
+  nextActions   Json
+  
+  createdAt     DateTime  @default(now())
+}
+
+model Intention {
+  id            String    @id @default(cuid())
+  projectId     String
+  project       Project   @relation(fields: [projectId], references: [id])
+  userId        String
+  user          User      @relation(fields: [userId], references: [id])
+  
+  content       String
+  context       String?
+  priority      Int       @default(0)
+  isCompleted   Boolean   @default(false)
+  completedAt   DateTime?
+  
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}

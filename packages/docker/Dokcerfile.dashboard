@@ -1,0 +1,25 @@
+FROM node:20-alpine
+
+WORKDIR /app
+
+# Install pnpm
+RUN npm install -g pnpm
+
+# Copy package files
+COPY package.json pnpm-workspace.yaml ./
+COPY packages/dashboard/package.json ./packages/dashboard/
+COPY packages/shared/package.json ./packages/shared/
+
+# Install dependencies
+RUN pnpm install --frozen-lockfile
+
+# Copy source code
+COPY packages/dashboard ./packages/dashboard
+COPY packages/shared ./packages/shared
+
+# Build
+RUN cd packages/dashboard && pnpm build
+
+EXPOSE 5173
+
+CMD ["cd", "packages/dashboard", "&&", "pnpm", "preview"]

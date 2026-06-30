@@ -1,0 +1,62 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: mindgit-postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: mindgit
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ../..
+      dockerfile: packages/docker/Dockerfile.backend
+    container_name: mindgit-backend
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/mindgit
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY}
+      OPENROUTER_BASE_URL: https://openrouter.ai/api/v1
+      API_KEY: ${API_KEY:-dev-key-123}
+      PORT: 3000
+      NODE_ENV: development
+    ports:
+      - "3000:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ../../packages/backend:/app/packages/backend
+      - ../../packages/shared:/app/packages/shared
+    restart: unless-stopped
+
+  dashboard:
+    build:
+      context: ../..
+      dockerfile: packages/docker/Dockerfile.dashboard
+    container_name: mindgit-dashboard
+    environment:
+      VITE_API_URL: http://localhost:3000/api
+      VITE_API_KEY: ${API_KEY:-dev-key-123}
+    ports:
+      - "5173:5173"
+    depends_on:
+      - backend
+    volumes:
+      - ../../packages/dashboard:/app/packages/dashboard
+      - ../../packages/shared:/app/packages/shared
+    restart: unless-stopped
+
+volumes:
+  postgres_data:

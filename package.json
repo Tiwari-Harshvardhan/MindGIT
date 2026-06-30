@@ -1,0 +1,24 @@
+{
+  "name": "mindgit",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Version control for human knowledge work",
+  "scripts": {
+    "dev": "pnpm run --parallel dev",
+    "build": "pnpm run --parallel build",
+    "test": "pnpm run --parallel test",
+    "lint": "pnpm run --parallel lint",
+    "setup": "./scripts/setup.sh",
+    "dev:backend": "cd packages/backend && pnpm dev",
+    "dev:dashboard": "cd packages/dashboard && pnpm dev",
+    "dev:extension": "cd packages/extension && pnpm dev",
+    "build:all": "pnpm run build",
+    "db:push": "cd packages/backend && npx prisma db push",
+    "db:seed": "cd packages/backend && npx prisma db seed"
+  },
+  "engines": {
+    "node": ">=18.0.0",
+    "pnpm": ">=8.0.0"
+  },
+  "packageManager": "pnpm@8.15.0"
+}
